@@ -107,7 +107,7 @@ export class CompanionAccessory {
       const current = (): boolean => (controller.store.get("power") === "on") && (controller.store.get(key) === token);
 
       // Handlers are attached on every configure, not only when the service is created: a service restored from Homebridge's accessory cache has none.
-      const service = acquireService(this.accessory, Services.Switch, name, subtype(token));
+      const { service } = acquireService({ accessory: this.accessory, name, serviceType: Services.Switch, subtype: subtype(token) });
 
       service.getCharacteristic(Characteristic.On)
         .onGet(this.#available(current))
@@ -139,14 +139,17 @@ export class CompanionAccessory {
     const { api, controller } = this.#context;
     const { Characteristic, Service: Services } = api.hap;
 
-    if(!validService(this.accessory, Services.Switch, wanted, Subtype.pictureMute)) {
+    const { service } = validService({
+
+      accessory: this.accessory, name: "Picture Mute", serviceType: Services.Switch, subtype: Subtype.pictureMute, validate: wanted
+    });
+
+    if(!service) {
 
       return;
     }
 
     const current = (): boolean => controller.store.get("blank") ?? false;
-
-    const service = acquireService(this.accessory, Services.Switch, "Picture Mute", Subtype.pictureMute);
 
     service.getCharacteristic(Characteristic.On)
       .onGet(this.#available(current))
@@ -159,7 +162,9 @@ export class CompanionAccessory {
     const { api } = this.#context;
     const { Characteristic, Service: Services } = api.hap;
 
-    if(!validService(this.accessory, Services.OccupancySensor, wanted, subtype)) {
+    const { service } = validService({ accessory: this.accessory, name, serviceType: Services.OccupancySensor, subtype, validate: wanted });
+
+    if(!service) {
 
       return;
     }
@@ -167,8 +172,7 @@ export class CompanionAccessory {
     const read = notResponding({ errorClass: api.hap.HapStatusError,
       unavailable: () => !this.#context.controller.store.get("reachable") || (this.#context.controller.store.get("observedPower") === "unknown") });
 
-    acquireService(this.accessory, Services.OccupancySensor, name, subtype).getCharacteristic(Characteristic.OccupancyDetected)
-      .onGet(read(() => this.#occupancy(detected())));
+    service.getCharacteristic(Characteristic.OccupancyDetected).onGet(read(() => this.#occupancy(detected())));
 
     this.#refresh("observedPower");
     this.#refresh("reachable");

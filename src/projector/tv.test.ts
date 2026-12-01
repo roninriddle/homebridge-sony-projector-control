@@ -88,11 +88,17 @@ describe("TelevisionAccessory", () => {
     const { fakeApi, tv } = await rig({ unreachable: true });
     const { Characteristic, Service } = fakeApi.api.hap;
     const active = tv.accessory.getService(Service.Television)!.getCharacteristic(Characteristic.Active);
-    const isCommunicationFailure = (error: unknown): boolean => (error === HAPStatus.SERVICE_COMMUNICATION_FAILURE) ||
-      ((error as { hapStatus?: number }).hapStatus === HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+    const assertCommunicationFailure = (error: unknown): true => {
 
-    await assert.rejects(active.handleGetRequest(), isCommunicationFailure);
-    await assert.rejects(active.handleSetRequest(Characteristic.Active.ACTIVE), isCommunicationFailure);
+      const status = (typeof error === "object") && error && ("hapStatus" in error) ? error.hapStatus : error;
+
+      assert.equal(status, HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+
+      return true;
+    };
+
+    await assert.rejects(active.handleGetRequest(), assertCommunicationFailure);
+    await assert.rejects(active.handleSetRequest(Characteristic.Active.ACTIVE), assertCommunicationFailure);
   });
 
   test("selecting an input switches the projector; external input changes move the tile", async () => {

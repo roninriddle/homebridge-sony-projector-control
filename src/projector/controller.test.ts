@@ -1,6 +1,6 @@
 /* controller.test.ts: The projector controller against the fake ADCP projector. */
 import { CLOSED_PORT, startFakeAdcp } from "../protocol/fake-adcp.helpers.ts";
-import { ErrorCode, isProjectorError } from "../protocol/errors.ts";
+import { ErrorCode, ProjectorError } from "../protocol/errors.ts";
 import type { FakeAdcp, FakeAdcpOptions } from "../protocol/fake-adcp.helpers.ts";
 import { after, describe, test } from "node:test";
 import { assertNoUnhandledRejections, capturingLog, logCount, loggedAt, waitUntil } from "homebridge-plugin-utils/testing";
@@ -22,7 +22,6 @@ after(async () => {
     await cleanup();
   }
 });
-
 
 function projectorConfig(port: number, extra: Partial<ProjectorConfig> = {}): ProjectorConfig {
 
@@ -137,7 +136,7 @@ describe("ProjectorController: commands", () => {
 
     const before = fake.received.filter((line) => line.startsWith("power ")).length;
 
-    await assert.rejects(controller.setPower(true), (error: unknown) => isProjectorError(error) && (error.code === ErrorCode.BUSY));
+    await assert.rejects(controller.setPower(true), { code: ErrorCode.BUSY, constructor: ProjectorError });
     assert.equal(fake.received.filter((line) => line.startsWith("power ")).length, before);
   });
 
@@ -152,7 +151,7 @@ describe("ProjectorController: commands", () => {
 
       controller.start();
 
-      await assert.rejects(controller.setPower(true), (error: unknown) => isProjectorError(error) && (error.code === ErrorCode.NET_UNREACHABLE));
+      await assert.rejects(controller.setPower(true), { code: ErrorCode.NET_UNREACHABLE, constructor: ProjectorError });
       await assert.rejects(controller.setInput("hdmi2"));
       await assert.rejects(controller.remoteAction("menu"));
       assert.ok(loggedAt(log.entries, "error", "Unable to turn on"));
@@ -275,7 +274,7 @@ describe("ProjectorController: review regressions", () => {
 
     const started = performance.now();
 
-    await assert.rejects(controller.setPower(true), (error: unknown) => isProjectorError(error) && (error.code === ErrorCode.NET_UNREACHABLE));
+    await assert.rejects(controller.setPower(true), { code: ErrorCode.NET_UNREACHABLE, constructor: ProjectorError });
     // Well under the 5 s network timeout (and HAP's 3 s slow-write warning); generous enough for a loaded CI runner.
     assert.ok((performance.now() - started) < 1000);
   });
