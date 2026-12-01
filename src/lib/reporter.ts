@@ -111,4 +111,3 @@ export class ErrorReporter {
     this.#log.info("The projector is responding again after %d failed attempts over %s.", episode.count, duration(this.#now() - episode.startedAt));
   }
 }
-

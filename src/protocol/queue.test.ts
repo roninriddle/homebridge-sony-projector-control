@@ -1,5 +1,5 @@
 /* queue.test.ts: The command queue serializes, paces, prioritizes and shuts down cleanly. */
-import { ErrorCode, isProjectorError } from "./errors.ts";
+import { ErrorCode, ProjectorError } from "./errors.ts";
 import { describe, test } from "node:test";
 import { CommandQueue } from "./queue.ts";
 import assert from "node:assert/strict";
@@ -76,13 +76,13 @@ describe("CommandQueue", () => {
 
     const queue = new CommandQueue({ pacingMs: 0 });
     const running = queue.run(async () => sleep(20).then(() => "done"));
-    const waiting = assert.rejects(queue.run(async () => "never"), (error: unknown) => isProjectorError(error) && (error.code === ErrorCode.ABORTED));
+    const waiting = assert.rejects(queue.run(async () => "never"), { code: ErrorCode.ABORTED, constructor: ProjectorError });
 
     queue.close();
 
     assert.equal(await running, "done");
     await waiting;
-    await assert.rejects(queue.run(async () => "late"), (error: unknown) => isProjectorError(error) && (error.code === ErrorCode.ABORTED));
+    await assert.rejects(queue.run(async () => "late"), { code: ErrorCode.ABORTED, constructor: ProjectorError });
   });
 
   test("a job waiting out the pacing gap when the queue closes is cancelled, not run", async () => {
@@ -95,7 +95,7 @@ describe("CommandQueue", () => {
     const pacedJob = assert.rejects(queue.run(async () => {
 
       ran = true;
-    }), (error: unknown) => isProjectorError(error) && (error.code === ErrorCode.ABORTED));
+    }), { code: ErrorCode.ABORTED, constructor: ProjectorError });
 
     await sleep(20);
     queue.close();

@@ -1,7 +1,7 @@
 {
   "name": "homebridge-sony-projector-control",
   "displayName": "Sony Projector Control",
-  "version": "0.2.2-test",
+  "version": "0.2.3-test",
   "description": "索尼投影仪控制：电源、画面调节、预热／就绪／冷却传感器，支持中英文设置。Sony ADCP/SDCP projector control.",
   "author": "roninriddle",
   "license": "MIT",
@@ -43,17 +43,17 @@
   },
   "dependencies": {
     "@homebridge/plugin-ui-utils": "2.2.6",
-    "homebridge-plugin-utils": "2.4.0"
+    "homebridge-plugin-utils": "2.5.0"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
     "@stylistic/eslint-plugin": "5.10.0",
     "@types/node": "22.20.5",
     "eslint": "9.39.2",
-    "happy-dom": "21.0.3",
+    "happy-dom": "21.0.4",
     "homebridge": "2.4.0",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.71.2"
+    "typescript-eslint": "8.74.0"
   },
   "files": [
     "dist",

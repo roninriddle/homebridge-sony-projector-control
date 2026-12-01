@@ -40,7 +40,7 @@ export class TelevisionAccessory {
     if(!saved.advertisedName) { context.cache.update(config.id, { advertisedName }); }
     this.accessory = new api.platformAccessory(advertisedName, uuid.generate(UUID_NAMESPACE + ":" + config.id + ":tv"), Categories.TELEVISION);
 
-    const tv = acquireService(this.accessory, Service.Television, config.name);
+    const { service: tv } = acquireService({ accessory: this.accessory, name: config.name, serviceType: Service.Television });
 
     this.#tv = tv;
 
@@ -191,7 +191,12 @@ export class TelevisionAccessory {
 
       this.#inputs.set(identifier, token);
 
-      acquireService(this.accessory, Service.InputSource, name, Subtype.input(token), (input) => {
+      const { service: input, transition } = acquireService({
+
+        accessory: this.accessory, name, serviceType: Service.InputSource, subtype: Subtype.input(token)
+      });
+
+      if(transition === "attached") {
 
         input.setCharacteristic(Characteristic.ConfiguredName, name)
           .setCharacteristic(Characteristic.InputSourceType, token.startsWith("hdmi") ? Characteristic.InputSourceType.HDMI : Characteristic.InputSourceType.OTHER)
@@ -211,7 +216,9 @@ export class TelevisionAccessory {
         });
 
         this.#tv.addLinkedService(input);
-      }).setCharacteristic(Characteristic.Identifier, identifier);
+      }
+
+      input.setCharacteristic(Characteristic.Identifier, identifier);
     });
   }
 

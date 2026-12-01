@@ -1,6 +1,6 @@
 /* detect.test.ts: Protocol auto-detection. */
 import { CLOSED_PORT, startFakeAdcp } from "./fake-adcp.helpers.ts";
-import { ErrorCode, isProjectorError } from "./errors.ts";
+import { ErrorCode, ProjectorError } from "./errors.ts";
 import { after, describe, test } from "node:test";
 import { createTransport, detectProtocol } from "./detect.ts";
 import assert from "node:assert/strict";
@@ -9,7 +9,6 @@ import { startFakeSdcp } from "./fake-sdcp.helpers.ts";
 const cleanups: (() => Promise<void>)[] = [];
 
 after(async () => Promise.all(cleanups.map(async (cleanup) => cleanup())));
-
 
 describe("detectProtocol", () => {
 
@@ -41,7 +40,7 @@ describe("detectProtocol", () => {
   test("nothing answering is SPJ-NET-UNREACHABLE", async () => {
 
     await assert.rejects(detectProtocol({ adcpPort: CLOSED_PORT, host: "127.0.0.1", sdcpPort: CLOSED_PORT }),
-      (error: unknown) => isProjectorError(error) && (error.code === ErrorCode.NET_UNREACHABLE));
+      { code: ErrorCode.NET_UNREACHABLE, constructor: ProjectorError });
   });
 });
 

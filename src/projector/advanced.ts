@@ -30,8 +30,16 @@ export class AdvancedControls {
 
       const subtype = "advanced." + key;
 
-      if(!validService(this.#accessory, Service.Lightbulb, enabled(option) && (controller.capabilities[key] === true), subtype)) { continue; }
-      const service = acquireService(this.#accessory, Service.Lightbulb, key === "brightness" ? "Picture Brightness" : "Picture Contrast", subtype);
+      const { service } = validService({
+
+        accessory: this.#accessory,
+        name: key === "brightness" ? "Picture Brightness" : "Picture Contrast",
+        serviceType: Service.Lightbulb,
+        subtype,
+        validate: enabled(option) && (controller.capabilities[key] === true)
+      });
+
+      if(!service) { continue; }
       const current = (): number => controller.store.get(key) ?? 0;
 
       service.getCharacteristic(Characteristic.Brightness)
@@ -59,7 +67,8 @@ export class AdvancedControls {
 
       for(const token of tokens) {
 
-        const service = acquireService(this.#accessory, Service.Switch, (key === "hdr" ? "HDR " : "Test Pattern ") + token.replaceAll("_", " "), prefix + token);
+        const name = (key === "hdr" ? "HDR " : "Test Pattern ") + token.replaceAll("_", " ");
+        const { service } = acquireService({ accessory: this.#accessory, name, serviceType: Service.Switch, subtype: prefix + token });
         const current = (): boolean => (controller.store.get("power") === "on") && (controller.store.get(key) === token);
 
         service.getCharacteristic(Characteristic.On).onGet(this.#available(current, () => controller.store.get(key) === null))
@@ -76,19 +85,23 @@ export class AdvancedControls {
       }
     }
 
-    if(validService(this.#accessory, Service.ContactSensor, enabled(Option.SENSOR_FAULT) && controller.capabilities.faults, "advanced.fault")) {
+    const { service: faultSensor } = validService({
 
-      acquireService(this.#accessory, Service.ContactSensor, "Projector Fault", "advanced.fault")
-        .getCharacteristic(Characteristic.ContactSensorState).onGet(this.#available(() => controller.store.get("faults").length ? 1 : 0,
-          () => !controller.store.get("faultsKnown")));
-    }
+      accessory: this.#accessory, name: "Projector Fault", serviceType: Service.ContactSensor, subtype: "advanced.fault",
+      validate: enabled(Option.SENSOR_FAULT) && controller.capabilities.faults
+    });
 
-    if(validService(this.#accessory, Service.LightSensor, enabled(Option.SENSOR_HOURS) && controller.capabilities.lightHours, "advanced.hours")) {
+    faultSensor?.getCharacteristic(Characteristic.ContactSensorState).onGet(this.#available(() => controller.store.get("faults").length ? 1 : 0,
+      () => !controller.store.get("faultsKnown")));
 
-      acquireService(this.#accessory, Service.LightSensor, "Lamp Hours", "advanced.hours")
-        .getCharacteristic(Characteristic.CurrentAmbientLightLevel).onGet(this.#available(
-          () => Math.max(0.0001, Math.min(100000, controller.store.get("lightHours") ?? 0)), () => controller.store.get("lightHours") === null));
-    }
+    const { service: hoursSensor } = validService({
+
+      accessory: this.#accessory, name: "Lamp Hours", serviceType: Service.LightSensor, subtype: "advanced.hours",
+      validate: enabled(Option.SENSOR_HOURS) && controller.capabilities.lightHours
+    });
+
+    hoursSensor?.getCharacteristic(Characteristic.CurrentAmbientLightLevel).onGet(this.#available(
+      () => Math.max(0.0001, Math.min(100000, controller.store.get("lightHours") ?? 0)), () => controller.store.get("lightHours") === null));
     this.#refresh();
   }
 
